@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: 2019 Jason Axelson
 # SPDX-FileCopyrightText: 2023 Ben Youngblood
 # SPDX-FileCopyrightText: 2023 Jon Carstens
+# SPDX-FileCopyrightText: 2026 Shawn McCool
 #
 # SPDX-License-Identifier: Apache-2.0
 
@@ -128,6 +129,20 @@ defmodule MuonTrapTest do
     # races the output.
     for opts <- [[], [stdio_window: 63]], _ <- 1..20 do
       {output, 0} = MuonTrap.cmd(test_path("print_and_exit.test"), [], opts)
+
+      split =
+        String.split(output, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+
+      assert length(split) == 1001
+    end
+  end
+
+  test "cmd/3 captures all output from a command that reads stdin" do
+    # A command reading stdin used to read muontrap's flow control
+    # acknowledgments, so output stalled once the window was used up.
+    for opts <- [[], [stdio_window: 63]] do
+      {output, 0} =
+        MuonTrap.cmd(test_path("print_while_reading_stdin.test"), [], [timeout: 5_000] ++ opts)
 
       split =
         String.split(output, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")

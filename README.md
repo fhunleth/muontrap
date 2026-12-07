@@ -3,6 +3,7 @@
   SPDX-FileCopyrightText: 2019 Jason Axelson
   SPDX-FileCopyrightText: 2023 Jon Carstens
   SPDX-FileCopyrightText: 2025 Rich Morin
+  SPDX-FileCopyrightText: 2026 Shawn McCool
   SPDX-License-Identifier: CC-BY-4.0
 -->
 
@@ -194,6 +195,9 @@ This is intended for long running processes. It's not great for interactive
 programs that communicate via the port or send signals. That feature is possible
 to add, but you'll probably be happier with other solutions like
 [erlexec](https://github.com/saleyn/erlexec/).
+
+The program's stdin is `/dev/null`, since `muontrap` uses its own stdin to
+communicate with Erlang.
 
 ## Running commands
 

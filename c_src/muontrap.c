@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2023 Jon Carstens
 // SPDX-FileCopyrightText: 2025 Fernando Mumbach
 // SPDX-FileCopyrightText: 2025 Médi-Rémi Hashim
+// SPDX-FileCopyrightText: 2026 Shawn McCool
 //
 // SPDX-License-Identifier: Apache-2.0
 
@@ -183,6 +184,17 @@ static int fork_exec(const char *path, char *const *argv)
         // Move to the container
         if (cgroup_path)
             move_pid_to_cgroups(getpid());
+
+        // muontrap's stdin carries flow control acknowledgments from Erlang,
+        // so don't let the child read them.
+        int stdin_fd = open("/dev/null", O_RDONLY);
+        if (stdin_fd < 0)
+            FATAL("Can't open /dev/null");
+
+        if (dup2(stdin_fd, STDIN_FILENO) < 0)
+            FATAL("dup2 STDIN_FILENO");
+
+        close(stdin_fd);
 
         if (capture_stderr_only) {
             // Capture stderr only, send stdout to /dev/null

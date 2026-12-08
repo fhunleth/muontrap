@@ -1,0 +1,86 @@
+// SPDX-FileCopyrightText: None
+//
+// SPDX-License-Identifier: CC0-1.0
+
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["custom.regex"],
+  "automerge": false,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update OTP in published Elixir images without changing Elixir or the OS",
+      "managerFilePatterns": ["/^\\.circleci/config\\.yml$/"],
+      "matchStrings": [
+        "(?<currentValue>(?<elixirVersion>\\d+\\.\\d+\\.\\d+(?:-rc\\.\\d+)?)-erlang-\\d+(?:\\.\\d+){1,4}-(?<osVersion>(?:alpine|ubuntu-[a-z]+)-[\\d.]+))(?:,|\\s|\\])"
+      ],
+      "datasourceTemplate": "docker",
+      "depTypeTemplate": "erlang",
+      "depNameTemplate": "hexpm/elixir ({{{elixirVersion}}}, {{{osVersion}}})",
+      "packageNameTemplate": "hexpm/elixir",
+      // Only OTP's numeric components participate in version comparison.
+      // Elixir is a compatibility constraint; the OS must match literally.
+      "versioningTemplate": "regex:^(?<compatibility>\\d+\\.\\d+\\.\\d+(?:-rc\\.\\d+)?)-erlang-(?<major>\\d+)\\.(?<minor>\\d+)(?:\\.(?<patch>\\d+))?(?:\\.(?<build>\\d+))?(?:\\.(?<revision>\\d+))?-{{{replace '[.]' '[.]' osVersion}}}$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update Elixir patches in published images without changing OTP or the OS",
+      "managerFilePatterns": ["/^\\.circleci/config\\.yml$/"],
+      "matchStrings": [
+        "(?<currentValue>\\d+\\.\\d+\\.\\d+(?:-rc\\.\\d+)?-erlang-(?<otpVersion>\\d+(?:\\.\\d+){1,4})-(?<osVersion>(?:alpine|ubuntu-[a-z]+)-[\\d.]+))(?:,|\\s|\\])"
+      ],
+      "datasourceTemplate": "docker",
+      "depTypeTemplate": "elixir",
+      "depNameTemplate": "hexpm/elixir (OTP {{{otpVersion}}}, {{{osVersion}}})",
+      "packageNameTemplate": "hexpm/elixir",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<prerelease>rc\\.\\d+))?-erlang-(?<compatibility>\\d+(?:\\.\\d+){1,4}-(?:alpine|ubuntu-[a-z]+)-[\\d.]+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update OTP used to publish releases",
+      "managerFilePatterns": ["/^\\.github/workflows/release\\.yml$/"],
+      "matchStrings": ["\\botp-version:[ \\t]*[\"'](?<currentValue>\\d+(?:\\.\\d+){1,4})[\"']"],
+      "datasourceTemplate": "github-tags",
+      "depTypeTemplate": "erlang",
+      "depNameTemplate": "erlang/otp",
+      "extractVersionTemplate": "^OTP-(?<version>\\d+(?:\\.\\d+){1,4})$",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)(?:\\.(?<patch>\\d+))?(?:\\.(?<build>\\d+))?(?:\\.(?<revision>\\d+))?$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update Elixir used to publish releases",
+      "managerFilePatterns": ["/^\\.github/workflows/release\\.yml$/"],
+      "matchStrings": ["\\belixir-version:[ \\t]*[\"'](?<currentValue>\\d+\\.\\d+\\.\\d+(?:-rc\\.\\d+)?)[\"']"],
+      "datasourceTemplate": "github-tags",
+      "depTypeTemplate": "elixir",
+      "depNameTemplate": "elixir-lang/elixir",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+(?:-rc\\.\\d+)?)$",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["custom.regex"],
+      "matchDepTypes": ["erlang"],
+      "groupName": "Erlang/OTP"
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchDepTypes": ["elixir"],
+      "groupName": "Elixir"
+    },
+    {
+      // Keep each matrix entry on its existing OTP major version.
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      // Preserve the Elixir minor versions covered by the test matrix.
+      "matchManagers": ["custom.regex"],
+      "matchDepTypes": ["elixir"],
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
+    }
+  ]
+}

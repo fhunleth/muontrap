@@ -5,6 +5,22 @@
 
 # Changelog
 
+## v2.1.0
+
+This release changes `stdin` to the managed OS child process to be `/dev/null`
+rather than the default `stdin`. Programs run under MuonTrap typically ignore
+`stdin` and it was never the intent for it to be used. However, those programs
+that do look at `stdin` could inadvertently disrupt MuonTrap's internal
+communication channel and get confused themselves. Repointing it to `/dev/null`
+fixes this. This change shouldn't affect most MuonTrap users, but there's at
+least one use in the wild where an LLM figured out how to use MuonTrap's private
+communication channel to communicate with the child process and got it to work.
+This kind of use isn't intended or supported and will break on this update.
+
+* Fixes
+  * Fix output stall when a child process reads `stdin` by repointing `stdin` to
+    `/dev/null`. (@ShawnMcCool)
+
 ## v2.0.1
 
 * Fixes

@@ -10,31 +10,19 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Update OTP in published Elixir images without changing Elixir or the OS",
+      "description": "Update Elixir, OTP, and OS versions together in published images",
       "managerFilePatterns": ["/^\\.circleci/config\\.yml$/"],
       "matchStrings": [
-        "(?<currentValue>(?<elixirVersion>\\d+\\.\\d+\\.\\d+(?:-rc\\.\\d+)?)-erlang-\\d+(?:\\.\\d+){1,4}-(?<osVersion>(?:alpine|ubuntu-[a-z]+)-[\\d.]+))(?:,|\\s|\\])"
+        "(?<currentValue>(?<elixirMinor>\\d+\\.\\d+)\\.\\d+-erlang-(?<otpMajor>\\d+)(?:\\.\\d+){1,4}-(?<osFamily>alpine|ubuntu-[a-z]+)-[\\d.]+)(?:,|\\s|\\])"
       ],
       "datasourceTemplate": "docker",
-      "depTypeTemplate": "erlang",
-      "depNameTemplate": "hexpm/elixir ({{{elixirVersion}}}, {{{osVersion}}})",
+      "depTypeTemplate": "beam-image",
+      "depNameTemplate": "hexpm/elixir ({{{elixirMinor}}}, OTP {{{otpMajor}}}, {{{osFamily}}})",
       "packageNameTemplate": "hexpm/elixir",
-      // Only OTP's numeric components participate in version comparison.
-      // Elixir is a compatibility constraint; the OS must match literally.
-      "versioningTemplate": "regex:^(?<compatibility>\\d+\\.\\d+\\.\\d+(?:-rc\\.\\d+)?)-erlang-(?<major>\\d+)\\.(?<minor>\\d+)(?:\\.(?<patch>\\d+))?(?:\\.(?<build>\\d+))?(?:\\.(?<revision>\\d+))?-{{{replace '[.]' '[.]' osVersion}}}$"
-    },
-    {
-      "customType": "regex",
-      "description": "Update Elixir patches in published images without changing OTP or the OS",
-      "managerFilePatterns": ["/^\\.circleci/config\\.yml$/"],
-      "matchStrings": [
-        "(?<currentValue>\\d+\\.\\d+\\.\\d+(?:-rc\\.\\d+)?-erlang-(?<otpVersion>\\d+(?:\\.\\d+){1,4})-(?<osVersion>(?:alpine|ubuntu-[a-z]+)-[\\d.]+))(?:,|\\s|\\])"
-      ],
-      "datasourceTemplate": "docker",
-      "depTypeTemplate": "elixir",
-      "depNameTemplate": "hexpm/elixir (OTP {{{otpVersion}}}, {{{osVersion}}})",
-      "packageNameTemplate": "hexpm/elixir",
-      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<prerelease>rc\\.\\d+))?-erlang-(?<compatibility>\\d+(?:\\.\\d+){1,4}-(?:alpine|ubuntu-[a-z]+)-[\\d.]+)$"
+      // Filter the matrix's runtime branches and OS family before comparing.
+      // Loose versioning compares Elixir, then OTP and OS suffixes numerically.
+      "extractVersionTemplate": "^(?<version>{{{replace '[.]' '[.]' elixirMinor}}}\\.\\d+-erlang-{{{otpMajor}}}(?:\\.\\d+){1,4}-{{{osFamily}}}-[\\d.]+)$",
+      "versioningTemplate": "loose"
     },
     {
       "customType": "regex",
@@ -62,6 +50,11 @@
   "packageRules": [
     {
       "matchManagers": ["custom.regex"],
+      "matchDepTypes": ["beam-image"],
+      "groupName": "Elixir/OTP images"
+    },
+    {
+      "matchManagers": ["custom.regex"],
       "matchDepTypes": ["erlang"],
       "groupName": "Erlang/OTP"
     },
@@ -71,7 +64,7 @@
       "groupName": "Elixir"
     },
     {
-      // Keep each matrix entry on its existing OTP major version.
+      // Runtime branches in Docker tags are restricted by extractVersion above.
       "matchUpdateTypes": ["major"],
       "enabled": false
     },

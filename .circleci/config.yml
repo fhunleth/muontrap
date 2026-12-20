@@ -19,7 +19,7 @@ tags: &tags
     1.14.5-erlang-25.3.2.21-alpine-3.22.8,
     1.13.4-erlang-24.3.4.17-alpine-3.22.4,
     1.12.3-erlang-24.3.4.17-alpine-3.22.4,
-    1.11.4-erlang-23.3.4.13-alpine-3.15.3,
+    1.11.4-erlang-23.3.4.20-alpine-3.16.9,
   ]
 
 # Test across Ubuntu versions
